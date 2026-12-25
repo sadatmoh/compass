@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبار البوصلة و GPS</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#121214;color:#ececec;font-family:system-ui;text-align:center;padding:14px}
+button{width:100%;min-height:54px;font-size:18px;font-weight:700;border:0;border-radius:12px;background:#3ddc97;color:#10261c}
+.box{background:#1d1d21;border-radius:12px;padding:12px;margin-top:12px}
+.big{font-size:40px;font-weight:700}
+#arrow{font-size:90px;line-height:1.1;color:#ff5a4d;display:inline-block}
+</style>
+</head>
+<body>
+<button id="go">ابدأ الاختبار</button>
+<div class="box">
+  <div>البوصلة (السهم ناحية الشمال)</div>
+  <div id="arrow">↑</div>
+  <div class="big" id="hd">--</div>
+  <div id="cs">لسه ما بدأش</div>
+</div>
+<div class="box">
+  <div>دقة GPS</div>
+  <div class="big" id="acc">--</div>
+  <div id="pos">لسه ما بدأش</div>
+</div>
+<script>
+var $=function(i){return document.getElementById(i)},got=false,started=false;
+function onO(e){
+  var h=null;
+  if(typeof e.webkitCompassHeading==='number')h=e.webkitCompassHeading;
+  else if(e.absolute&&e.alpha!==null){
+    var a=(screen.orientation&&screen.orientation.angle)||0;
+    h=(360-e.alpha+a)%360;
+  }
+  if(h===null)return;
+  got=true;
+  $('hd').textContent=Math.round(h)%360+'°';
+  $('arrow').style.transform='rotate('+(-h)+'deg)';
+  $('cs').textContent='البوصلة شغالة (امسك الموبايل مستوي)';
+}
+$('go').onclick=function(){
+  if(started)return;started=true;
+  $('cs').textContent='جاري القراءة...';
+  function listen(){
+    window.addEventListener('deviceorientationabsolute',onO);
+    window.addEventListener('deviceorientation',onO);
+    setTimeout(function(){if(!got)$('cs').textContent='مفيش قراءة من البوصلة'},4000);
+  }
+  var D=window.DeviceOrientationEvent;
+  if(D&&D.requestPermission)D.requestPermission().then(listen,function(){$('cs').textContent='الإذن مرفوض'});
+  else listen();
+  if(!navigator.geolocation){$('pos').textContent='GPS مش متاح هنا';return}
+  $('pos').textContent='استنى في مكان مفتوح...';
+  navigator.geolocation.watchPosition(function(p){
+    var c=p.coords;
+    $('acc').textContent='± '+c.accuracy.toFixed(1)+' م';
+    $('pos').textContent=c.latitude.toFixed(6)+' , '+c.longitude.toFixed(6);
+  },function(err){
+    $('pos').textContent=err.code===1?'الموقع مرفوض أو ممنوع من العارض':'مفيش إشارة موقع';
+  },{enableHighAccuracy:true,maximumAge:0});
+};
+</script>
+</body>
+</html>
